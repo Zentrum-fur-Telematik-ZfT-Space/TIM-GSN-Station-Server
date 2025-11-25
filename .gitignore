@@ -1,0 +1,10 @@
+### IntelliJ IDEA ###
+out/
+application/target/
+application/dependency-reduced-pom.xml
+/config.json
+.vscode/
+**/**.jar
+**/**.lst
+pom.properties
+**/**.iml

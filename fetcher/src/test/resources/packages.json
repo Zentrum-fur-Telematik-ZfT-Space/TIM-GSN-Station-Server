@@ -1,0 +1,25 @@
+[
+	{
+		"announcer": "/demo-announcer/",
+		"sessionID": 234823423,
+		"requestID": 2342453452,
+		"sequenceID": 1,
+		"after": [],
+		"contents": "YWdVSy1Jd2tFckVsRU1qQU55cmVNSllNQmFLCg==",
+		"date": 1702050989,
+		"send_before": 1702051389,
+
+		"wait": 5
+	},
+
+    {
+		"announcer": "/demo-announcer/",
+		"sessionID": 234823423,
+		"requestID": 2342453452,
+		"sequenceID": 2,
+		"after": [1],
+		"contents": "YWdVSy1Jd2tFckVsRU1qQU55cmVNSllNQmFLCg==",
+		"date": 1702050989,
+		"send_before": 1702051389
+	}
+]

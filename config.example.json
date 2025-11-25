@@ -1,0 +1,30 @@
+{
+    "system": {
+        "announcer_address": "",
+        "timing_offset": 0,
+        "test_mode": false
+    },
+    "ground_station": {
+        "latitude": 49.7870,
+        "longitude": 9.9681,
+        "altitude": 350,
+        "callsign": "",
+        "hardware": "Baseband",
+        "az": 0.0,
+        "el": 90.0
+    },
+    "fetcher": {
+        "rates": {
+            "registry": 30,
+            "announcer": 10,
+            "active_session": 0.1
+        }
+    },
+    "router": {
+        "tuning_offset": 0
+    },
+    "debug": {
+        "tx": true,
+        "rx": true
+    }
+}

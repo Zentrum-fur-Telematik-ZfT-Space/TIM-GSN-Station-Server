@@ -1,0 +1,33 @@
+[
+	{
+		"name": "Test Session 1",
+		"ID": 234823423,
+
+		"center_freq": 145890000,
+
+		"target": "DEMOSAT",
+		"tx_power_max": 1,
+		"modulation": "GFSK",
+		"expires": 1702050989,
+		"registry": "https://timgsn.telematik-zentrum.de/registry",
+		"announcer": "/demo-announcer/",
+		"ingest": ["/demo-announcer/sids/234823423"]
+	},
+	{
+		"name": "Test Session 2",
+		"ID": 123541672,
+
+		"center_freq_up": 420690000,
+		"center_freq_down": 123450000,
+
+		"target": "DEMOSAT",
+		"tx_power_max": 1,
+		"modulation": "GFSK",
+		"expires": 1702050989,
+		"registry": "https://timgsn.telematik-zentrum.de/registry",
+		"announcer": "/demo-announcer/",
+		"ingest": ["/demo-announcer/sids/234823423"],
+
+		"tle": ""
+	}
+]
