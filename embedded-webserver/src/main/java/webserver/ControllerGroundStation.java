@@ -39,9 +39,12 @@ public class ControllerGroundStation {
     /** Makes use of default, implicit constructor. */
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. A client will
+     * be able to receive the coordinates of this ground station as well as its
+     * callsign, minimum elevation, current antenna pointing and transmission
+     * information.
      * 
-     * @return config data class containing all ground station specific information
+     * @return config data class containing all ground station-specific information
      */
     @GetMapping("/groundStation") @CrossOrigin
     public ConfigGroundStation handle() { return Config.get().getGroundStation(); }

@@ -20,15 +20,15 @@
  */
 package utility.gson;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonPrimitive;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
+import java.lang.reflect.Type;
 
 import org.orekit.time.AbsoluteDate;
 import org.orekit.time.TimeScalesFactory;
 
-import java.lang.reflect.Type;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
 
 /**
  * Converts Orekit's AbsoluteDate into JSON.
@@ -42,8 +42,9 @@ public class AbsoluteDateSerializer implements JsonSerializer<AbsoluteDate> {
 
     /**
      * Defines how to serialize Orekit's AbsoluteDate to gson's Json convertable
-     * JsonPrimitive class. At the end, there will be a string of a ISO 8601
-     * restricted date and time in UTC.
+     * JsonPrimitive class. At the end, there will be an ISO 8601 string restricted
+     * date and time in UTC. It includes timezone information recognizable by the
+     * 'Z'.
      * 
      * @param absoluteDate             date and time
      * @param type                     actual type of the source object (not used)

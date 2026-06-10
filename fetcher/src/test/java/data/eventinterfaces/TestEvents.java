@@ -1,5 +1,5 @@
 /*
- * @(#)TestEvents.java 1.0 2025/11/19
+ * @(#)TestEvents.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -23,6 +23,7 @@ package data.eventinterfaces;
 import java.io.IOException;
 import java.util.LinkedList;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,14 +43,21 @@ class TestEvents {
     private static Registry registry;
 
     @BeforeAll
-    static void Setup() throws IOException {
+    static void setup() throws IOException {
         builder = new RegistryBuilder("Debug Registry");
         registry = new Registry(builder.getServerAddress(""));
     }
 
     @BeforeEach
-    void Clear() {
+    void clear() {
         builder.clear();
+        registry.reloadRegistry();
+        registry.reloadAnnouncers(false);
+    }
+
+    @AfterAll
+    static void clearAtEnd() {
+        builder.shutdownServer();
     }
 
     private class EventCounter<T> implements ArrayEvent<T> {
@@ -57,10 +65,26 @@ class TestEvents {
         public int add = 0;
         public int remove = 0;
         public int shuffle = 0;
-        @Override public void onAnyChange() { anyChange++; }
-        @Override public void onElementAdded(T element) { add++; }
-        @Override public void onElementRemoved(T element) { remove++; }
-        @Override public void onOrderChanged() { shuffle++; }
+
+        @Override
+        public void onAnyChange() {
+            anyChange++;
+        }
+
+        @Override
+        public void onElementAdded(T element) {
+            add++;
+        }
+
+        @Override
+        public void onElementRemoved(T element) {
+            remove++;
+        }
+
+        @Override
+        public void onOrderChanged() {
+            shuffle++;
+        }
     }
 
     @Test
@@ -96,7 +120,12 @@ class TestEvents {
         Assertions.assertEquals(1, handler.remove);
         Assertions.assertEquals(0, handler.shuffle);
 
-        builder.overwriteMissions(new LinkedList<>() {{ add(mission2); add(mission1); }});
+        builder.overwriteMissions(new LinkedList<>() {
+            {
+                add(mission2);
+                add(mission1);
+            }
+        });
         registry.reloadRegistry();
         Assertions.assertEquals(4, handler.anyChange);
         Assertions.assertEquals(3, handler.add);
@@ -116,23 +145,24 @@ class TestEvents {
         builder.addMission("Test Mission 1");
         builder.addMission("Test Mission 2");
         builder.addMission("Test Mission 3");
-        EventCounter<SessionDataExtractable> handlerMission1 = new EventCounter<SessionDataExtractable>();
+        EventCounter<SessionDataExtractable> handlerMission = new EventCounter<SessionDataExtractable>();
         registry.reloadRegistry();
-        MissionDataExtractable missionFromTheOtherSide = registry.getMissions().find(new MissionData("Test-Mission"));
-        missionFromTheOtherSide.getAllSessions().subscribe(handlerMission1);
-        builder.getMissions().forEach(mission -> mission.addAnnouncer("test-announcer").addSession("test-session", 1, 3));
+        MissionDataExtractable missionFromTheOtherSide = registry.getMissions().find(new MissionData("Test Mission 1"));
+        missionFromTheOtherSide.getAllSessions().subscribe(handlerMission);
+        builder.getMissions()
+                .forEach(mission -> mission.addAnnouncer("test-announcer").addSession("test-session", 1, 3));
 
         registry.reloadRegistry();
         registry.reloadAnnouncers(false);
 
-        Assertions.assertEquals(3, handler.anyChange);
+        Assertions.assertEquals(7, handler.anyChange);
         Assertions.assertEquals(3, handler.add);
         Assertions.assertEquals(0, handler.remove);
         Assertions.assertEquals(0, handler.shuffle);
 
-        Assertions.assertEquals(1, handlerMission1.anyChange);
-        Assertions.assertEquals(1, handlerMission1.add);
-        Assertions.assertEquals(0, handlerMission1.remove);
-        Assertions.assertEquals(0, handlerMission1.shuffle);
+        Assertions.assertEquals(2, handlerMission.anyChange);
+        Assertions.assertEquals(1, handlerMission.add);
+        Assertions.assertEquals(0, handlerMission.remove);
+        Assertions.assertEquals(0, handlerMission.shuffle);
     }
 }

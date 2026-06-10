@@ -70,21 +70,55 @@ public class FrequencyData {
     }
 
     // Getters
-    /** Gets range rate */
+
+    /**
+     * rangeRate is the rate with which the distance between ground station and
+     * satellite changes. It is changing throughout the whole overpass, hence needs
+     * to be calculated multiple times. It is negative if the satellites decreases
+     * its distance to the ground station and positive if that distance increases.
+     * 
+     * @return rangeRate in m/s or zero if the associated TLE propagator is unknown
+     */
     public double getRangeRate() { return rangeRate; }
 
-    /** Gets doppler shift up */
+    /**
+     * dopplerShiftUp is the current change of the frequency for the uplink due to
+     * the doppler effect/the movement of the satellite relative to the ground
+     * station. It can be positive or negative depending on the satellite moving
+     * closer to or further away from the ground station.
+     * 
+     * @return frequency in Hertz (Hz) by which the nominal transmission frequency of the uplink
+     *         must be adjusted on ground
+     */
     public double getDopplerShiftUp() { return dopplerShiftUp; }
 
-    /** Gets doppler shift down */
+    /**
+     * dopplerShiftDown is the current change of the frequency for the downlink due
+     * to the doppler effect/the movement of the satellite relative to the ground
+     * station. It can be positive or negative depending on the satellite moving
+     * further away from or closer to the ground station.
+     * 
+     * @return frequency in Hz by which the nominal transmission frequency of the downlink
+     *         must be adjusted on ground
+     */
     public double getDopplerShiftDown() { return dopplerShiftDown; }
 
-    /** Gets frequency after doppler shift up */
+    /**
+     * actualFrequencyUp is the frequency used for transmission in the uplink to
+     * compensate for the doppler effect.
+     * 
+     * @return frequency in Hz
+     */
     public double getActualFrequencyUp() {
         return actualFrequencyUp;
     }
 
-    /** Gets frequency after doopler shift down */
+    /**
+     * actualFrequencyDown is the frequency used for transmission in the downlink to
+     * compensate for the doppler effect.
+     * 
+     * @return frequency in Hz
+     */
     public double getActualFrequencyDown() {
         return actualFrequencyDown;
     }

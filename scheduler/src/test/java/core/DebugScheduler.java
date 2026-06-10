@@ -1,5 +1,5 @@
 /*
- * @(#)DebugScheduler.java 1.0 2025/11/23
+ * @(#)DebugScheduler.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *

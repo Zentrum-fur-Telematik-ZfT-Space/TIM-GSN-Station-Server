@@ -1,5 +1,5 @@
 /*
- * @(#)AntennaPointing.java 1.0 2025/11/20
+ * @(#)AntennaPointing.java 1.1 2026/01/13
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -34,7 +34,7 @@ import org.orekit.time.AbsoluteDate;
  * 6. toString method that includes the name of the class and the name of each
  *    field and its corresponding value.
  * 
- * @version 1.0 20 Nov 2025
+ * @version 1.1 13th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public record AntennaPointing(double azimuth, double elevation, AbsoluteDate date) {

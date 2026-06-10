@@ -48,10 +48,14 @@ public class ControllerFocusedSatellite {
     public ControllerFocusedSatellite(Scheduler scheduler) { this.scheduler = scheduler; }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. Information
+     * about the currently overpassing satellite are shared, which are associated
+     * and stored within a session.
      * 
-     * @return data class containing all satellite specific information that can be
-     *         easily converted to a standardized string
+     * @return instance of SessionDate containing all satellite-specific information
+     *         that can be easily converted to a standardized string or null, if no
+     *         session is currently marked as the active solution (there is no
+     *         overpass happening)
      */
     @GetMapping("/focusedSatellite") @CrossOrigin
     public SessionData handle() {

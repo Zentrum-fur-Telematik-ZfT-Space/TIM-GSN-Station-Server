@@ -20,17 +20,17 @@
  */
 package utility.gson;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
+import java.lang.reflect.Type;
 
 import org.hipparchus.util.FastMath;
 
 import org.orekit.bodies.GeodeticPoint;
 
-import java.lang.reflect.Type;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
 
 /**
  * Converts Orekit's GeodeticPoint into JSON.
@@ -44,14 +44,15 @@ public class GeodeticPointSerializer implements JsonSerializer<GeodeticPoint> {
 
     /**
      * Defines how to serialize Orekit's GeodeticPoint to gson's Json convertable
-     * JsonElement class. At the end, there will be an object containing number
-     * members.
+     * JsonElement class. At the end, there will be an object containing floating
+     * point number members.
      * 
      * @param point                    point on Earth defined by latitude -
      *                                 longitude - altitude
      * @param type                     actual type of the source object (not used)
      * @param jsonSerializationContext context for serialization (not used)
-     * @return a JsonElement with three number members
+     * @return a JsonElement comprising latitude (deg), longitude (deg) and altitude
+     *         (m)
      */
     @Override
     public JsonElement serialize(GeodeticPoint point, Type type,

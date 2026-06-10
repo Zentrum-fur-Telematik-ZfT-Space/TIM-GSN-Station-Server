@@ -20,6 +20,8 @@
  */
 package utility.gson;
 
+import java.lang.reflect.Type;
+
 import org.hipparchus.util.FastMath;
 
 import org.orekit.bodies.GeodeticPoint;
@@ -30,8 +32,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
-
-import java.lang.reflect.Type;
 
 import utility.SatelliteUtility;
 
@@ -54,7 +54,7 @@ public class SpacecraftStateSerializer implements JsonSerializer<SpacecraftState
      * @param type                     actual type of the source object (not used)
      * @param jsonSerializationContext context for serialization (not used)
      * @return a JsonElement with the satellite's position in terrestrial reference
-     *         frame plus its corresponding point in time
+     *         frame plus a timestamp
      */
     @Override
     public JsonElement serialize(SpacecraftState spacecraftState, Type type,

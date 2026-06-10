@@ -1,5 +1,5 @@
 /*
- * @(#)TestConversion.java 1.0 2025/11/21
+ * @(#)TestConversion.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -52,11 +52,11 @@ class TestConversion {
     void TestTwoWay() {
         byte[] converted = DataConversion.hexToByte(data);
         String returned = DataConversion.byteToHex(converted);
-        Assert.assertEquals(data, returned.toLowerCase());
+        Assert.assertEquals(data, returned.toLowerCase().replace(" ", ""));
     }
 
     @Test
-    void TestJeremy() {
+    void TestSingleSetBytes() {
         String ax25 = "F0 48 4C 30 00 21 9A AD 27 1C 01 01 00 A3 A8 6E 71 8B 01 25 00 68 00 71 69 00 72 29 FF 73 01 FF 1C 07 01 FF 1C 08 01 FF 1C 09 01 FF 1C 0A 01 FF 1C 0C 01 FF 17 18 79 09 50 92 DE 40 A5 A8 32";
         byte[] test  = DataConversion.hexToByte(ax25);
         byte[] expected = {(byte) 0xF0, (byte) 0x48, (byte) 0x4C, (byte) 0x30, (byte) 0x00, (byte) 0x21, (byte) 0x9A, (byte) 0xAD, (byte) 0x27, (byte) 0x1C, (byte) 0x01, (byte) 0x01, (byte) 0x00, (byte) 0xA3, (byte) 0xA8, (byte) 0x6E, (byte) 0x71, (byte) 0x8B, (byte) 0x01, (byte) 0x25, (byte) 0x00, (byte) 0x68, (byte) 0x00, (byte) 0x71, (byte) 0x69, (byte) 0x00, (byte) 0x72, (byte) 0x29, (byte) 0xFF, (byte) 0x73, (byte) 0x01, (byte) 0xFF, (byte) 0x1C, (byte) 0x07, (byte) 0x01, (byte) 0xFF, (byte) 0x1C, (byte) 0x08, (byte) 0x01, (byte) 0xFF, (byte) 0x1C, (byte) 0x09, (byte) 0x01, (byte) 0xFF, (byte) 0x1C, (byte) 0x0A, (byte) 0x01, (byte) 0xFF, (byte) 0x1C, (byte) 0x0C, (byte) 0x01, (byte) 0xFF, (byte) 0x17, (byte) 0x18, (byte) 0x79, (byte) 0x09, (byte) 0x50, (byte) 0x92, (byte) 0xDE, (byte) 0x40, (byte) 0xA5, (byte) 0xA8, (byte) 0x32};

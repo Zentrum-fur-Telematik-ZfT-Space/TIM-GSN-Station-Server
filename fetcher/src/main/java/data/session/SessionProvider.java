@@ -1,5 +1,5 @@
 /*
- * @(#)SessionProvider.java 1.0 2025/11/19
+ * @(#)SessionProvider.java 1.1 2026/01/19
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -23,29 +23,149 @@ package data.session;
 import org.orekit.propagation.analytical.tle.TLE;
 
 /**
- * Interface for getting extractable session data.
+ * Provides lookup access to satellite communication sessions.
+ * <p>
+ * Implementations of this interface act as a registry or catalog for
+ * {@link SessionDataExtractable} instances, enabling efficient retrieval of
+ * sessions by satellite identifier and iteration over all known sessions.
+ * <p>
+ * <strong>Typical Usage Pattern:</strong>
+ * 
+ * <pre>{@code
+ * SessionProvider provider = // ... obtain provider (e.g., registry or mission)
+ * 
+ * // Lookup by NORAD ID
+ * SessionDataExtractable issSession = provider.getSession(25544);
+ * if (issSession != null) {
+ *     System.out.println("Found ISS session: " + issSession.getName());
+ * }
+ * 
+ * // Lookup by TLE
+ * TLE satelliteTLE = // ... obtain TLE
+ * SessionDataExtractable session = provider.getSession(satelliteTLE);
+ * 
+ * // Iterate all sessions
+ * for (SessionDataExtractable session : provider.getSessions()) {
+ *     System.out.println(session.getName() + " - NORAD " + session.getNoradID());
+ * }
+ * }</pre>
+ * <p>
+ * <strong>Null Handling:</strong> The {@link #getSession(int)} and
+ * {@link #getSession(TLE)} methods return {@code null} when no session exists
+ * for the specified satellite. Callers should always check for null before
+ * using the returned session.
+ * <p>
+ * <strong>Implementation Notes:</strong> Implementations may optimize lookups
+ * using hash tables or other data structures for O(1) average-case retrieval.
+ * The {@link #getSessions()} method should return a live view when possible,
+ * though this is not strictly required.
  *
- * @version 1.0 19 Nov 2025
+ * @see SessionDataExtractable
+ * @see ReadOnlySessionList
+ * 
+ * @version 1.1 19th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public interface SessionProvider {
-
+    
     /**
-     * Tries to get the corresponding session for the provided satellite
+     * Returns the session associated with the given NORAD satellite ID.
+     * <p>
+     * This method performs a direct lookup by NORAD catalog number (SATCAT). The
+     * NORAD ID is the internationally recognized identifier for satellites in orbit
+     * and is derived from the session's TLE.
+     * <p>
+     * <strong>Null Result:</strong> If no session is configured for the specified
+     * satellite, this method returns {@code null}. Callers must check for null
+     * before using the result.
+     * <p>
+     * <strong>Example Usage:</strong>
      * 
-     * @param noradId the noradId of the satellite we want to get the session for
+     * <pre>{@code
+     * // Lookup ISS (NORAD ID 25544)
+     * SessionDataExtractable iss = provider.getSession(25544);
+     * if (iss != null) {
+     *     float downlink = iss.getCenterFreqDown().get();
+     *     System.out.println("ISS downlink: " + downlink + " MHz");
+     * } else {
+     *     System.out.println("No session configured for ISS");
+     * }
+     * }</pre>
+     *
+     * @param noradId the NORAD satellite catalog number
+     * @return the corresponding session, or {@code null} if no session exists for
+     *         this satellite
+     * @see SessionDataExtractable#getNoradID()
      */
-    public SessionDataExtractable getSession(int noradId);
-
+    SessionDataExtractable getSession(int noradId);
+    
     /**
-     * Tries to get the corresponding session for the provided satellite
+     * Returns the session associated with the satellite described by the given TLE.
+     * <p>
+     * This is a convenience method that extracts the NORAD ID from the TLE and
+     * delegates to {@link #getSession(int)}. It is functionally equivalent to:
      * 
-     * @param tle the tle of the satellite we want to get the session for
+     * <pre>{@code
+     * getSession(tle.getSatelliteNumber())
+     * }</pre>
+     * <p>
+     * <strong>Example Usage:</strong>
+     * 
+     * <pre>{@code
+     * TLE satelliteTLE = // ... obtained from tracking service
+     * SessionDataExtractable session = provider.getSession(satelliteTLE);
+     * if (session != null) {
+     *     System.out.println("Found session for " + satelliteTLE.getName());
+     * }
+     * }</pre>
+     *
+     * @param tle the Two-Line Element set describing the satellite's orbit
+     * @return the corresponding session, or {@code null} if no session exists for
+     *         this satellite
+     * @throws NullPointerException if {@code tle} is {@code null}
+     * @see #getSession(int)
      */
-    public default SessionDataExtractable getSession(TLE tle) {
+    default SessionDataExtractable getSession(TLE tle) {
         return getSession(tle.getSatelliteNumber());
     }
-
-    /** Collects all sessions we currently know */
-    public Iterable<SessionDataExtractable> getSessions();
+    
+    /**
+     * Returns all sessions currently known to this provider.
+     * <p>
+     * This method provides access to the complete collection of sessions managed
+     * by this provider. The returned iterable allows callers to enumerate all
+     * sessions, which is useful for aggregation, reporting, and bulk operations.
+     * <p>
+     * <strong>Iteration Behavior:</strong> The iteration order is implementation-
+     * specific. Some implementations may return sessions in insertion order, while
+     * others may use a different ordering.
+     * <p>
+     * <strong>Live vs. Snapshot:</strong> Implementations may return either a live
+     * view that reflects changes to the session collection, or a snapshot taken at
+     * the time of the call. Callers should not assume either behavior unless
+     * documented by the specific implementation.
+     * <p>
+     * <strong>Example Usage:</strong>
+     * 
+     * <pre>{@code
+     * // Count sessions
+     * int count = 0;
+     * for (SessionDataExtractable session : provider.getSessions()) {
+     *     count++;
+     * }
+     * System.out.println("Total sessions: " + count);
+     * 
+     * // Collect specific sessions
+     * List<SessionDataExtractable> highPriority = new ArrayList<>();
+     * for (SessionDataExtractable session : provider.getSessions()) {
+     *     if (session.getPriority().get() > 100) {
+     *         highPriority.add(session);
+     *     }
+     * }
+     * }</pre>
+     *
+     * @return an iterable over all sessions managed by this provider, never
+     *         {@code null}; may be empty if no sessions are available
+     */
+    Iterable<SessionDataExtractable> getSessions();
 }

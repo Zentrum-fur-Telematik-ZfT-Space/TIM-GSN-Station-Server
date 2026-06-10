@@ -40,8 +40,8 @@ import debughosting.MissionBuilder;
  */
 public class DebugRegistry implements Extractable<RegistryData> {
 
-    public final RegistryData data;
-    public final HttpServer server;
+    private final RegistryData data;
+    private final HttpServer server;
     private List<MissionBuilder> missions = new LinkedList<>();
 
     /**
@@ -54,10 +54,16 @@ public class DebugRegistry implements Extractable<RegistryData> {
         this.data = data;
         server = HttpServer.create(new InetSocketAddress("localhost", 9000), 5);
         server.createContext("/", new HttpHandlerRegistry(this));
-        server.start();
     }
 
-    // Getter
+    /**
+     * Starts the debug registry, which acts as a server.
+     */
+    public void launch() { server.start(); }
+
+    // Getters
     @Override
     public RegistryData extractData() { return data; }
+    public HttpServer getServer() { return server; }
+    public List<MissionBuilder> getMissions() { return missions; }
 }

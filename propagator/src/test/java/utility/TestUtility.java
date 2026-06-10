@@ -1,5 +1,5 @@
 /*
- * @(#)TestUtility.java 1.0 2025/11/20
+ * @(#)TestUtility.java 1.1 2026/01/30
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -25,8 +25,8 @@ import org.orekit.propagation.analytical.tle.TLE;
 public class TestUtility {
 
     public static TLE CreateISSTLE() {
-        String line1 = "1 25544U 98067A   22181.74337650  .00007747  00000-0  14467-3 0  9999";
-        String line2 = "2 25544  51.6441 269.4482 0004518 317.1696 147.9084 15.49779362347289";
+        String line1 = "1 25544U 98067A   26036.88937857  .00013241  00000-0  25264-3 0  9995";
+        String line2 = "2 25544  51.6315 229.5575 0011141  68.7050 291.5126 15.48424825551406";
         return new TLE(line1, line2);
     }
 }

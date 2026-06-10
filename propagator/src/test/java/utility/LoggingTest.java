@@ -1,5 +1,5 @@
 /*
- * @(#)LoggingTest.java 1.0 2025/11/20
+ * @(#)LoggingTest.java 1.1 2026/01/13
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -40,7 +40,7 @@ class LoggingTest {
 
     @BeforeAll
     static void Setup() {
-        SatelliteUtility.setupOrekit("ext/orekit-data");
+        SatelliteUtility.setupOrekit("../ext/orekit-data");
     }
 
     @Test
@@ -59,7 +59,7 @@ class LoggingTest {
             SatelliteUtility.logPoint(event.getLeaveState(), "green");
         }
 
-        SatelliteUtility.logPoint(tracker.getFactory().groundStationFrame.getPoint(), "red");
+        SatelliteUtility.logPoint(tracker.getFactory().getGroundStationFrame().getPoint(), "red");
         Assertions.assertTrue(true);
     }
 }

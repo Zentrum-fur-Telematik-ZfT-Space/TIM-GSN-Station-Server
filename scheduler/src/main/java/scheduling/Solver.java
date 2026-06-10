@@ -1,5 +1,5 @@
 /*
- * @(#)Solver.java 1.0 2025/11/23
+ * @(#)Solver.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -25,18 +25,80 @@ import java.util.List;
 import tracking.OverpassEvent;
 
 /**
- * Interface specifying feature set of a solver for overlapping overpass events.
- *
- * @version 1.0 24 Nov 2025
+ * Defines the contract for scheduling algorithms that resolve time window
+ * overlaps and produce optimized session schedules.
+ * <p>
+ * A {@code Solver} takes a collection of overpass events (representing
+ * opportunities for satellite communication or observation) and produces a
+ * schedule of time windows that determines which sessions should execute and
+ * when. The solver must handle scenarios where multiple sessions have
+ * overlapping opportunities during the same time period.
+ * <p>
+ * Implementations are responsible for:
+ * <ul>
+ * <li>Identifying time windows where multiple sessions could be scheduled</li>
+ * <li>Resolving conflicts based on priorities, constraints, or other
+ * criteria</li>
+ * <li>Producing a feasible schedule that maximizes system objectives</li>
+ * <li>Handling edge cases such as no available sessions or no valid
+ * solutions</li>
+ * </ul>
+ * <h2>Implementation Notes</h2> Solvers may use various scheduling strategies
+ * such as:
+ * <ul>
+ * <li>Priority-based selection (highest priority sessions are scheduled
+ * first)</li>
+ * <li>Optimization algorithms (maximizing coverage, minimizing gaps)</li>
+ * <li>Constraint satisfaction (respecting resource limitations, timing
+ * requirements)</li>
+ * </ul>
+ * <h2>Usage Example</h2>
+ * 
+ * <pre>{@code
+ * Solver solver = new SolverSmoothBrain(propagator);
+ * List<OverpassEvent> events = propagator.computeOverpasses();
+ * List<SolvedTimeWindowOverlap> schedule = solver.evaluate(events);
+ * 
+ * for (SolvedTimeWindowOverlap window : schedule) {
+ *     System.out.println("Scheduled: " + window.getSession().getName());
+ * }
+ * }</pre>
+ * 
+ * @see SolvedTimeWindowOverlap
+ * @see OverpassEvent
+ * @see SolverSelfManaged
+ * 
+ * @version 1.1 14th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public interface Solver {
 
     /**
-     * Function for solving the scheduling problem.
+     * Evaluates a list of overpass events and produces an optimized schedule of
+     * resolved time windows.
+     * <p>
+     * This method analyzes all provided overpass events (which represent
+     * acquisition of signal/loss of signal opportunities for ground station passes
+     * or satellite visibility windows) and determines which sessions should be
+     * scheduled during which time periods. The solver considers factors such as
+     * session priorities, overlapping opportunities, and scheduling constraints to
+     * produce an optimal or near-optimal schedule.
+     * <p>
+     * Each returned {@link SolvedTimeWindowOverlap} may contain multiple candidate
+     * sessions, with the highest-priority session selected as the active one. This
+     * allows the scheduler to dynamically switch sessions if priorities change
+     * during execution.
+     * <p>
+     * The returned schedule is typically ordered chronologically by the start time
+     * of each time window, though this may vary by implementation.
      * 
-     * @param events List of overpass events (AOS/LOS) for all available sessions
-     * @return List of the resolved schedule accounting e.g. for priorities
+     * @param events a list of overpass events representing all available
+     *               opportunities across all sessions; must not be {@code null} but
+     *               may be empty
+     * @return a list of resolved time windows representing the computed schedule,
+     *         ordered chronologically; never {@code null}, but may be empty if no
+     *         valid schedule can be produced or if the input is empty
+     * @throws NullPointerException if {@code events} is {@code null}
      */
     public List<SolvedTimeWindowOverlap> evaluate(List<OverpassEvent> events);
 }

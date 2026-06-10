@@ -1,5 +1,5 @@
 {
-    "system": {
+    "gsn_system": {
         "announcer_address": "",
         "timing_offset": 0,
         "test_mode": false

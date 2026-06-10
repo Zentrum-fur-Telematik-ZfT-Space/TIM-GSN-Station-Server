@@ -20,24 +20,25 @@
  */
 package core;
 
-import org.orekit.propagation.SpacecraftState;
 import org.orekit.propagation.analytical.tle.TLE;
+import org.orekit.propagation.SpacecraftState;
 import org.orekit.time.AbsoluteDate;
 
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import utility.WebRequestUtility;
+import data.session.SessionDataExtractable;
 import utility.gson.AbsoluteDateSerializer;
 import utility.gson.SessionSerializer;
 import utility.gson.SpacecraftStateSerializer;
 import utility.gson.TLESerializer;
-import data.session.SessionDataExtractable;
+import utility.gson.SolvedTimeWindowOverlapAdapterFactory;
+import utility.WebRequestUtility;
 
 /**
  * Configures Gson for custom de-/serialization.
@@ -59,6 +60,7 @@ public class SimpleConfig {
     public Gson gson() {
         return new GsonBuilder().setFieldNamingStrategy(new WebRequestUtility.ResolveName())
             .registerTypeAdapter(AbsoluteDate.class, new AbsoluteDateSerializer())
+            .registerTypeAdapterFactory(new SolvedTimeWindowOverlapAdapterFactory())
             .registerTypeAdapter(SpacecraftState.class, new SpacecraftStateSerializer())
             .registerTypeAdapter(TLE.class, new TLESerializer())
             .registerTypeAdapter(SessionDataExtractable.class, new SessionSerializer())

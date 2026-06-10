@@ -85,9 +85,10 @@ public class ControllerStatus {
          * Constructor with more distinct arguments.
          * 
          * @param signal    wether there is an active overpass or not
-         * @param azimuth   orientation of the ground station antenna
-         * @param elevation orientation of the ground station antenna
-         * @param info      frequency related data
+         * @param azimuth   ground station antenna pointing, horizontal angle
+         * @param elevation ground station antenna pointing, vertical angle
+         * @param info      frequency related data (range rate, doppler shift,
+         *                  transmission frequency)
          */
         public ResponseStatus(boolean signal, double azimuth, double elevation,
             FrequencyData info) {
@@ -99,32 +100,38 @@ public class ControllerStatus {
         }
 
         // Getters
-        /** Gets signal information */
+
+        /**
+         * @return indicator String wether an overpass is currently happening or
+         *         scheduled for the future
+         */
         public String getSignal() { return signal; }
 
-        /** Gets azimuth of the ground station antenna */
-        public double getAzimuth() {
-            return azimuth;
-        }
+        /**
+         * @return the horizontal angle of the antenna pointing in degrees
+         */
+        public double getAzimuth() { return azimuth; }
 
-        /** Gets elevation of the ground station antenna */
-        public double getElevation() {
-            return elevation;
-        }
+        /**
+         * @return the vertical angle of the antenna pointing in degrees
+         */
+        public double getElevation() { return elevation; }
 
-        /** Gets the data related to the frequency of the link */
-        public FrequencyData getInfo() {
-            return info;
-        }
+        /**
+         * @return the frequency related information like range rate, doppler shift etc.
+         */
+        public FrequencyData getInfo() { return info; }
 
-        /** Gets the configured timing offset to UTC */
-        public float getTimingOffset() {
-            return timingOffset;
-        }
+        /**
+         * @return the configured timing offset to UTC in seconds
+         */
+        public float getTimingOffset() { return timingOffset; }
     }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. A client can
+     * get condensed, combined information about the ground station's antenna
+     * pointing, up- and downlink frequency information as well as overpass data.
      * 
      * @return ResponseStatus containing antenna pointing, overpass and session
      *         information
@@ -152,7 +159,7 @@ public class ControllerStatus {
      * @param signal  flag if there currently is an active overpass
      * @param session corresponding session of the overpass
      * @param date    Orekit's date structure describing date and time
-     * @return ResponseStatus instance with relevant data for provided date
+     * @return ResponseStatus instance with relevant data for provided timestamp
      */
     private ResponseStatus calculateResponse(SatelliteTracker tracker, boolean signal,
         SessionDataExtractable session, AbsoluteDate date) {

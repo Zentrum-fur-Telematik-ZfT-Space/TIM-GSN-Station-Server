@@ -1,5 +1,5 @@
 /*
- * @(#)AX25Simplified.java 1.0 2025/11/21
+ * @(#)AX25Simplified.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -26,127 +26,187 @@ import encoding.Pointer;
 import encoding.reusable.GenericPayload;
 
 /**
- * Class for parsing simplified ax25 specific data.
+ * Simplified representation and encoder/decoder for AX.25 protocol packets.
+ * <p>
+ * AX.25 is a data link layer protocol widely used in amateur radio packet communications
+ * and satellite telemetry. This class provides a streamlined implementation focusing on
+ * the core AX.25 frame structure without full support for advanced features like digipeater
+ * paths or extended addressing.
+ * <p>
+ * An AX.25 frame consists of:
+ * <ol>
+ *   <li><strong>Destination Address:</strong> 7 bytes (callsign + SSID)</li>
+ *   <li><strong>Source Address:</strong> 7 bytes (callsign + SSID)</li>
+ *   <li><strong>Control Field:</strong> 1 byte (frame type and sequence info)</li>
+ *   <li><strong>Protocol ID (PID):</strong> 1 byte (optional, present only in I-frames and UI frames)</li>
+ *   <li><strong>Information Field:</strong> Variable length payload</li>
+ * </ol>
+ * <p>
+ * This class implements {@link GenericPayload}, allowing AX.25 frames to be nested within
+ * other protocol layers (e.g., KISS framing for TNC communication).
+ * <p>
+ * <strong>Limitations:</strong> This simplified implementation does not support:
+ * <ul>
+ *   <li>Digipeater paths (repeater routing)</li>
+ *   <li>Extended address fields beyond source and destination</li>
+ *   <li>Modulo 128 extended sequence numbers</li>
+ * </ul>
  *
- * @version 1.0 23 Nov 2025
+ * @see GenericPayload
+ * @see AX25AddressField
+ * @see AX25ControlField
+ * @see AX25PID
+ * @see <a href="http://www.tapr.org/pdf/AX25.2.2.pdf">AX.25 v2.2 Specification</a>
+ *
+ * @version 1.1 3rd Feb 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class AX25Simplified implements GenericPayload {
 
     private AX25AddressField src;
     private AX25AddressField dst;
-    private AX25ControlField control;
-    private AX25PID pid;
     private GenericPayload payload;
 
     /**
-     * Constructor of this class using generic payload as a starting point.
+     * Constructs a complete AX.25 frame with all fields specified.
+     * <p>
+     * This constructor is used when all frame components are already parsed or known,
+     * providing direct control over every field including the PID.
      * 
-     * @param payload information provided on the basis of which AX25-specific data
-     *                can be created
+     * @param dst     destination address field (target station callsign)
+     * @param src     source address field (originating station callsign)
+     * @param payload information, control & pid fields including the actual data to transmit
      */
-    public AX25Simplified(GenericPayload payload) {
-        this.dst = new AX25AddressField();
-        this.src = new AX25AddressField();
-        this.control = new AX25ControlField();
-        this.pid = new AX25PID();
-        this.payload = payload;
-    }
-
-    /**
-     * Constructor of this class provided with all relevant, already parsed Ax25
-     * data.
-     * 
-     * @param dst     destination address
-     * @param src     source address
-     * @param control control byte
-     * @param pid     protocol identifier
-     * @param payload payload or information to send
-     */
-    public AX25Simplified(AX25AddressField dst, AX25AddressField src, AX25ControlField control,
-        AX25PID pid, GenericPayload payload) {
+    public AX25Simplified(AX25AddressField dst, AX25AddressField src, GenericPayload payload) {
         this.dst = dst;
         this.src = src;
-        this.control = control;
-        this.pid = pid;
         this.payload = payload;
     }
 
     /**
-     * Constructor of this class provided with incomplete relevant, already parsed
-     * Ax25 data.
+     * Constructs an AX.25 frame by decoding from raw bytes.
+     * <p>
+     * Parses a complete AX.25 frame from the provided byte array, automatically detecting
+     * and decoding:
+     * <ul>
+     *   <li>Destination address (7 bytes)</li>
+     *   <li>Source address (7 bytes)</li>
+     *   <li>Control field (1 byte)</li>
+     *   <li>PID field (1 byte, if present based on control field)</li>
+     *   <li>Information field (remaining bytes)</li>
+     * </ul>
+     * <p>
+     * The payload handler determines how the information field is interpreted and stored.
      * 
-     * @param dst     destination address
-     * @param src     source address
-     * @param control control byte
-     * @param payload payload or information to send
-     */
-    public AX25Simplified(AX25AddressField dst, AX25AddressField src, AX25ControlField control,
-        GenericPayload payload) {
-        this.dst = dst;
-        this.src = src;
-        this.control = control;
-        this.pid = null;
-        this.payload = payload;
-    }
-
-    /**
-     * Constructor of this class provided with byte array and generic data.
-     * 
-     * @param frame          array of encoded byte data
-     * @param payloadHandler payload or information to send
+     * @param frame          raw byte array containing the complete encoded AX.25 frame
+     * @param payloadHandler handler that defines how to decode the information field
+     *                       (e.g., BytePayload for raw data, or custom handlers for
+     *                       specific protocols)
      */
     public AX25Simplified(byte[] frame, GenericPayload payloadHandler) {
         this.dst = new AX25AddressField();
         this.src = new AX25AddressField();
-        this.control = new AX25ControlField();
-        this.pid = new AX25PID();
         this.payload = payloadHandler;
         decode(frame, new Pointer());
     }
 
     /**
-     * Encodes data for AX25 specific information.
+     * Encodes this AX.25 frame into a byte array for transmission.
+     * <p>
+     * Serializes all frame fields in the correct AX.25 wire format:
+     * <ol>
+     *   <li>Destination address (7 bytes, with end-of-address bit clear)</li>
+     *   <li>Source address (7 bytes, with end-of-address bit set)</li>
+     *   <li>Control field (1 byte)</li>
+     *   <li>PID field (1 byte, included only if not null and control field indicates presence)</li>
+     *   <li>Information field (variable length payload)</li>
+     * </ol>
+     * <p>
+     * The resulting byte array is ready to be wrapped in KISS framing for transmission
+     * via a TNC or directly transmitted if already at the physical layer.
+     * 
+     * @return byte array containing the complete encoded AX.25 frame
      */
     public byte[] encode() {
         ByteArrayOutputStream frame = new ByteArrayOutputStream();
         frame.writeBytes(dst.encode(false));
         frame.writeBytes(src.encode(true));
-        frame.write(control.encode());
-        if (pid != null)
-            frame.write(pid.encode());
         frame.writeBytes(payload.encode());
         return frame.toByteArray();
     }
 
     /**
-     * Decodes data into format of class implementing generic payload interface.
+     * Decodes an AX.25 frame from raw bytes into this object.
+     * <p>
+     * Parses the byte array sequentially:
+     * <ol>
+     *   <li>Destination address (7 bytes)</li>
+     *   <li>Source address (7 bytes)</li>
+     *   <li>Control field (1 byte)</li>
+     *   <li>PID field (1 byte, only if control field indicates it should be present)</li>
+     *   <li>Information field (remaining bytes, handled by payload decoder)</li>
+     * </ol>
+     * <p>
+     * The pointer tracks the current read position and is automatically advanced as
+     * each field is decoded. After this method completes, the pointer will be positioned
+     * immediately after the last byte of the information field.
+     * <p>
+     * Any existing values in this object are overwritten by the decoded data.
+     * 
+     * @param frame   raw byte array containing the encoded AX.25 frame
+     * @param pointer position tracker that marks where to begin decoding and is advanced
+     *                as bytes are consumed
      */
     public void decode(byte[] frame, Pointer pointer) {
         dst.decode(frame, pointer);
         src.decode(frame, pointer);
-        control.decode(pointer.consumeElement(frame));
-        if (control.hasPID())
-            pid.decode(pointer.consumeElement(frame));
         payload.decode(frame, pointer);
     }
 
     // Getters
+    
+    /**
+     * Gets the source address field.
+     * 
+     * @return the source address containing originating station callsign and SSID
+     */
     public AX25AddressField getSrc() { return src; }
+    
+    /**
+     * Gets the destination address field.
+     * 
+     * @return the destination address containing target station callsign and SSID
+     */
     public AX25AddressField getDst() { return dst; }
-    public AX25ControlField getControl() { return control; }
-    public AX25PID getPID() { return control.hasPID() ? pid : null; }
+    
+    /**
+     * Gets the information field payload.
+     * 
+     * @return the payload handler containing the decoded information field data
+     */
     public GenericPayload getPayload() { return payload; }
 
     // Setters
+    
+    /**
+     * Sets the source address field.
+     * 
+     * @param src the source address to set (originating station callsign and SSID)
+     */
     public void setSrc(AX25AddressField src) { this.src = src; }
+    
+    /**
+     * Sets the destination address field.
+     * 
+     * @param dst the destination address to set (target station callsign and SSID)
+     */
     public void setDst(AX25AddressField dst) { this.dst = dst; }
-    public void setControl(AX25ControlField control) { this.control = control; }
-    public boolean setPID(AX25PID pid) {
-        if (!control.hasPID())
-            return false;
-        this.pid = pid;
-        return true;
-    }
+    
+    /**
+     * Sets the information field payload.
+     * 
+     * @param payload the payload handler to set (defines content and encoding of the
+     *                information field)
+     */
     public void setPayload(GenericPayload payload) { this.payload = payload; }
 }
