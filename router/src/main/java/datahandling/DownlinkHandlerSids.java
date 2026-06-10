@@ -1,5 +1,5 @@
 /*
- * @(#)DownlinkHandlerSids.java 1.0 2025/11/21
+ * @(#)DownlinkHandlerSids.java 1.2 2026/03/16
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -44,9 +44,35 @@ import utility.config.Config;
 import utility.debug.DebugLogger;
 
 /**
- * Class handling data via SiDS endpoint.
+ * Downlink handler that forwards received satellite data to SIDS (Satellite
+ * Information Database System) endpoints.
+ * <p>
+ * This implementation of {@link DownlinkHandler} processes received satellite
+ * packets by:
+ * <ul>
+ * <li>Parsing the raw data</li>
+ * <li>Adding metadata (timestamp, ground station location, satellite ID)</li>
+ * <li>Formatting the data as hexadecimal</li>
+ * <li>Forwarding via HTTP GET requests to configured SIDS ingest endpoints</li>
+ * </ul>
+ * <p>
+ * SIDS endpoints are discovered and validated when a session is activated. Only
+ * endpoints that respond correctly to test connections are used for data
+ * forwarding. If multiple ingest endpoints are configured, data is sent to all
+ * of them for redundancy.
+ * <p>
+ * The handler attaches comprehensive metadata to each forwarded packet
+ * including: ground station identification, precise timestamps in ISO 8601
+ * format, geographic coordinates, and satellite NORAD ID.
+ * <p>
+ * This class can be extended to add additional metadata fields via the
+ * {@link #appendOptionalData(Map)} hook method.
  *
- * @version 1.0 20 Nov 2025
+ * @see DownlinkHandler
+ * @see DownlinkHandlerSidsOptional
+ * @see SessionDataExtractable
+ * 
+ * @version 1.2 16th Mar 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class DownlinkHandlerSids implements DownlinkHandler {
@@ -54,12 +80,44 @@ public class DownlinkHandlerSids implements DownlinkHandler {
     private List<String> targetURLs = new LinkedList<>();
     protected SessionDataExtractable session;
 
-    /** Makes use of default, implicit constructor. */
+    /** Reusable HTTP client with connection pooling. Created once, used for
+     *  all SIDS submissions. */
+    private final HttpClient httpClient = HttpClient.newHttpClient();
 
     /**
-     * Changes the currently used session associated with a satellite.
+     * Constructs a new SIDS downlink handler with no active session.
+     * <p>
+     * Uses the default implicit constructor. Call
+     * {@link #setActiveSession(SessionDataExtractable)} to configure the handler
+     * for a specific satellite pass.
+     */
+    public DownlinkHandlerSids() {
+        // Makes use of default, implicit constructor.
+    }
+
+    /**
+     * Configures the handler for a new satellite session and validates SIDS
+     * endpoints.
+     * <p>
+     * When a new session is activated, this method:
+     * <ol>
+     * <li>Clears any previously configured SIDS endpoints</li>
+     * <li>Resolves each ingest endpoint address relative to the announcer's base
+     * URL</li>
+     * <li>Tests connectivity to each endpoint via HTTP request</li>
+     * <li>Adds successfully validated endpoints to the active target list</li>
+     * </ol>
+     * <p>
+     * Only endpoints that pass the connection test (respond with HTTP 400) are
+     * used. This validation ensures that data forwarding will succeed before
+     * attempting to send actual satellite data.
+     * <p>
+     * If the provided session is the same as the current session, no action is
+     * taken. This optimization avoids redundant endpoint validation.
      * 
-     * @param target session storing satellite-specific information about the link
+     * @param target the session containing satellite information and SIDS endpoint
+     *               configuration
+     * @see #testConnection(String)
      */
     public void setActiveSession(SessionDataExtractable target) {
         // there will only be one session active at a time
@@ -87,7 +145,10 @@ public class DownlinkHandlerSids implements DownlinkHandler {
     }
 
     /**
-     * Clear list of target urls and active session.
+     * Clears the active session and all validated SIDS endpoint URLs.
+     * <p>
+     * After calling this method, no data will be forwarded until a new session is
+     * configured via {@link #setActiveSession(SessionDataExtractable)}.
      */
     public void clearSession() {
         session = null;
@@ -95,10 +156,20 @@ public class DownlinkHandlerSids implements DownlinkHandler {
     }
 
     /**
-     * Tries to reach the specified url.
+     * Tests connectivity to a SIDS endpoint by sending an HTTP GET request.
+     * <p>
+     * A successful connection test expects an HTTP 400 (Bad Request) response,
+     * which indicates that the SIDS server is running and correctly rejecting
+     * requests with missing parameters. This validates that the endpoint is
+     * configured correctly and ready to receive properly formatted data
+     * submissions.
+     * <p>
+     * Any other status code, network error, or timeout is considered a failed test.
      * 
-     * @param address the url of the remote sids endpoint
-     * @return if the endpoint could be reached and if the response is as expected
+     * @param address the complete URL of the SIDS ingest endpoint to test
+     * @return {@code true} if the endpoint responds with HTTP 400 (indicating it's
+     *         ready to receive data), {@code false} if the endpoint is unreachable,
+     *         malformed, or responds with any other status code
      */
     public boolean testConnection(String address) {
         try {
@@ -106,30 +177,37 @@ public class DownlinkHandlerSids implements DownlinkHandler {
                 .uri(new URI(address))
                 .build();
 
-            try (HttpClient client = HttpClient.newHttpClient()) {
-                HttpResponse<String> response = client
-                    .send(request, HttpResponse.BodyHandlers.ofString());
-                DebugLogger.printLogString("Setup Sids for \"" + address + "\"");
-
-                return response.statusCode() == 400; // the server should complain since there are
-                                                     // all parameters missing
-            }
-        }
-        catch (IOException | InterruptedException e) {
-            DebugLogger.printWarnString("Sids Server \"" + address + "\" was not reachable");
-            return false;
+            HttpResponse<String> response = httpClient
+                .send(request, HttpResponse.BodyHandlers.ofString());
+            DebugLogger.printLogString("Setup Sids for \"" + address + "\"");
+            // The server should complain since there are all parameters missing
+            return response.statusCode() == 400;
         }
         catch (URISyntaxException e) {
             DebugLogger.printErrorString("Sids Server URL \"" + address + "\" was malformed");
             return false;
         }
+        catch (IOException | InterruptedException ex) {
+            DebugLogger.printErrorString("Sids Server \"" + address + "\" was not reachable");
+            DebugLogger.printErrorString("Error is: " + ex);
+            return false;
+        }
     }
 
     /**
-     * Implements downlink handler function by calling own handle function on all
-     * known addresses for the provided data in bytes
+     * Processes received satellite data by forwarding it to all validated SIDS
+     * endpoints.
+     * <p>
+     * For each successfully validated endpoint from the current session, this
+     * method calls {@link #handleRawData(byte[], String)} to format and transmit
+     * the data. Data is sent to all endpoints in parallel (conceptually) to ensure
+     * redundancy and maximize the chance of successful data archival.
+     * <p>
+     * If no endpoints are configured (no active session or all endpoints failed
+     * validation), this method silently returns without forwarding data.
      * 
-     * @param data the received data in bytes
+     * @param data the raw received satellite data packet to forward, as decoded by
+     *             the GNU Radio flowgraph
      */
     @Override
     public void handleRawData(byte[] data) {
@@ -139,17 +217,49 @@ public class DownlinkHandlerSids implements DownlinkHandler {
     }
 
     /**
-     * Parsing the received data and sending it to remote sids endpoint.
+     * Formats and forwards a satellite data packet to a specific SIDS endpoint via
+     * HTTP GET.
+     * <p>
+     * This method constructs a complete SIDS submission by:
+     * <ol>
+     * <li>Extracting satellite and ground station metadata from the current session
+     * and configuration</li>
+     * <li>Converting the raw data to hexadecimal format</li>
+     * <li>Generating a precise ISO 8601 timestamp</li>
+     * <li>Encoding all parameters for URL safety</li>
+     * <li>Sending an HTTP GET request with parameters as query string</li>
+     * </ol>
+     * <p>
+     * Standard parameters included in every request:
+     * <ul>
+     * <li><strong>noradID:</strong> Satellite NORAD catalog number</li>
+     * <li><strong>source:</strong> Ground station callsign</li>
+     * <li><strong>timestamp:</strong> UTC timestamp in ISO 8601 format
+     * (yyyy-MM-dd'T'HH:mm:ss.SSS'Z')</li>
+     * <li><strong>locator:</strong> Location format type (always "longLat")</li>
+     * <li><strong>longitude:</strong> Ground station longitude with cardinal
+     * direction (e.g., "13.4E")</li>
+     * <li><strong>latitude:</strong> Ground station latitude with cardinal
+     * direction (e.g., "52.5N")</li>
+     * <li><strong>frame:</strong> Received data in hexadecimal format</li>
+     * </ul>
+     * <p>
+     * Subclasses can add additional parameters via
+     * {@link #appendOptionalData(Map)}.
+     * <p>
+     * If the HTTP request fails due to network errors, malformed URLs, or
+     * interruption, the error is logged but no exception is thrown to avoid
+     * disrupting continuous packet reception.
      * 
-     * @param data    the received data, which will be parsed and forwarded
-     * @param address url to where the http request is formulated
+     * @param data    the raw received satellite data packet to forward
+     * @param address the complete SIDS endpoint URL to send the data to
      */
     private void handleRawData(byte[] data, String address) {
         Config config = Config.get();
         Map<String, String> parameters = new HashMap<>();
 
         try {
-            // prepare all needed data
+            // Prepare all needed data
             parameters.put("noradID", String.valueOf(session.getNoradID()));
             parameters.put("source", config.getGroundStation().getCallsign());
             parameters.put("timestamp", captureTimestamp());
@@ -159,39 +269,64 @@ public class DownlinkHandlerSids implements DownlinkHandler {
             parameters.put("frame", HexFormat.of().formatHex(data));
             appendOptionalData(parameters);
 
-            // formulate the http request with our params from above
+            // Formulate the http request with our params from above
             HttpRequest request = HttpRequest.newBuilder()
                 .uri(new URI(address + buildParamsString(parameters)))
                 .build();
 
-            // execute the request
-            try (HttpClient client = HttpClient.newHttpClient()) {
-                client.send(request, HttpResponse.BodyHandlers.ofString());
-            }
+            // Execute the request while reusing the client
+            httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         }
         catch (IOException | URISyntaxException | InterruptedException e) {
             DebugLogger.printErrorString(
-                "Error while sending http request to sids endpoint, error is " + e.getMessage());
-            e.printStackTrace();
+                "Error while sending HTTP request to SIDS endpoint: " + e.getMessage());
         }
     }
 
     /**
-     * Defines a method for child classes to inherit and implement. Can be used to
-     * append additional data.
+     * Extension hook for subclasses to add custom metadata to SIDS submissions.
+     * <p>
+     * This method is called after standard parameters are added but before the HTTP
+     * request is constructed. Subclasses can override this method to include
+     * additional data fields specific to their use case (e.g., signal strength,
+     * frequency offset, satellite elevation).
+     * <p>
+     * The base implementation is a no-op (does nothing).
+     * <p>
+     * Example override:
      * 
-     * @param parameters the data to be extended by additional info
+     * <pre>
+     * {@code @Override}
+     * protected void appendOptionalData(Map&lt;String, String&gt; parameters) {
+     *     parameters.put("signalStrength", String.valueOf(rssi));
+     *     parameters.put("elevation", String.valueOf(currentElevation));
+     * }
+     * </pre>
+     * 
+     * @param parameters mutable map of parameter names to values that will be sent
+     *                   to SIDS; subclasses may add additional entries
      */
     protected void appendOptionalData(Map<String, String> parameters) {
         // intentionally no-op
     }
 
     /**
-     * Creates a string that can be attached to an url to provide data via http
-     * request
+     * Constructs a URL query string from parameter map with proper encoding.
+     * <p>
+     * Converts a map of parameter names and values into a properly formatted and
+     * URL-encoded query string. All parameter names and values are encoded using
+     * UTF-8 to ensure special characters are safely transmitted.
+     * <p>
+     * Example output: {@code "?noradID=25544&source=MYSTATION&frame=ABCD1234"}
+     * <p>
+     * The query string always starts with "?" and parameters are separated by "&".
+     * The trailing "&" is removed from the final result.
      * 
-     * @param params all params that will be added
-     * @return the created string, ready to rumble
+     * @param params map of parameter names to values to encode in the query string
+     * @return properly formatted and URL-encoded query string starting with "?", or
+     *         "?" if the map is empty
+     * @throws UnsupportedEncodingException if UTF-8 encoding is not available
+     *                                      (should never occur on standard JVMs)
      */
     private static String buildParamsString(Map<String, String> params)
         throws UnsupportedEncodingException {
@@ -210,8 +345,19 @@ public class DownlinkHandlerSids implements DownlinkHandler {
         return result.toString();
     }
 
-    /** 
-     * Formats the current time in the format ISO 8601 used by sids.
+    /**
+     * Generates a current timestamp in ISO 8601 format for SIDS submissions.
+     * <p>
+     * The timestamp format is: {@code yyyy-MM-dd'T'HH:mm:ss.SSS'Z'}
+     * <p>
+     * Example: {@code "2024-01-08T14:30:45.123Z"}
+     * <p>
+     * The timestamp is always in UTC timezone (indicated by the 'Z' suffix) to
+     * ensure consistency across ground stations in different time zones.
+     * Millisecond precision is included to enable accurate temporal correlation of
+     * data from multiple stations.
+     * 
+     * @return current UTC timestamp in ISO 8601 format with millisecond precision
      */
     private String captureTimestamp() {
         DateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");

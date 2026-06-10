@@ -1,5 +1,5 @@
 /*
- * @(#)SchedulerDefault.java 1.0 2025/11/23
+ * @(#)SchedulerDefault.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -25,22 +25,59 @@ import scheduling.SolverCached;
 import scheduling.SolverSmoothBrain;
 
 /**
- * Class sub-classing SchedulerRealTime, which reflects the basic/default kind
- * of scheduler one wants to run for normal operation/scheduling.
- *
- * @version 1.0 24 Nov 2025
+ * A default implementation of a real-time scheduler that uses cached overpass
+ * window solving with a basic scheduling algorithm.
+ * <p>
+ * This scheduler combines three key components in a layered architecture:
+ * <ul>
+ * <li><strong>Core Algorithm:</strong> {@link SolverSmoothBrain} - A simple
+ * boundary-based partitioning algorithm that creates time windows from overpass
+ * events</li>
+ * <li><strong>Caching Layer:</strong> {@link SolverCached} - Wraps the core
+ * solver to cache results and automatically update when new overpass events are
+ * discovered</li>
+ * <li><strong>Real-Time Management:</strong> {@link SchedulerRealTime} -
+ * Manages temporal transitions and priority-based session selection in
+ * real-time</li>
+ * </ul>
+ * <p>
+ * The "SmoothBrain" algorithm represents a straightforward, basic scheduling
+ * approach, with its results cached to avoid redundant computations for
+ * identical scenarios. This implementation extends {@link SchedulerRealTime} to
+ * provide real-time scheduling capabilities.
+ * <h2>Usage Example</h2>
+ * 
+ * <pre>{@code
+ * Propagator propagator = // obtain propagator instance
+ * RegistryDataExtractable registry = // obtain registry with session data
+ * 
+ * Scheduler scheduler = new SchedulerDefault(propagator, registry);
+ * }</pre>
+ * 
+ * @see SchedulerRealTime
+ * @see SolverCached
+ * @see SolverSmoothBrain
+ * @see Propagator
+ * 
+ * @version 1.1 14th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class SchedulerDefault extends SchedulerRealTime {
 
     /**
-     * Constructs the default schedulder instance, consisting of a cached overpass
-     * window solver, the basic smooth-brain scheduling algorithm and a propagator
+     * Constructs a default scheduler instance with cached overpass window solving.
+     * <p>
+     * The scheduler is configured with a two-layer solving architecture: the
+     * {@link SolverSmoothBrain} provides the core scheduling algorithm, which is
+     * then wrapped by {@link SolverCached} to cache results and improve performance
+     * for repeated computations with identical parameters.
      * 
-     * @param propagator The propagator instance to be used to compute the overpass
-     *                   windows
-     * @param registry   The registry instance to be used, containing the session
-     *                   information fetched
+     * @param propagator the propagator instance used to compute overpass time
+     *                   windows and orbital mechanics; must not be {@code null}
+     * @param registry   the registry instance containing session information and
+     *                   scheduling constraints; must not be {@code null}
+     * @throws NullPointerException if either {@code propagator} or {@code registry}
+     *                              is {@code null}
      */
     public SchedulerDefault(Propagator propagator, RegistryDataExtractable registry) {
         super(new SolverCached(new SolverSmoothBrain(propagator), propagator.getComputeModule()),

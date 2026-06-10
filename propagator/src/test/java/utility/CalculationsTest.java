@@ -1,5 +1,5 @@
 /*
- * @(#)CalculationsTest.java 1.0 2025/11/20
+ * @(#)CalculationsTest.java 1.1 2026/01/13
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -43,11 +43,11 @@ class CalculationsTest {
 
     @BeforeAll
     static void Setup() {
-        SatelliteUtility.setupOrekit("ext/orekit-data");
+        SatelliteUtility.setupOrekit("../ext/orekit-data");
         iss = TestUtility.CreateISSTLE();
 
         tracker = new SatelliteTracker(new ObservableList<>(){{ add(iss); }});
-        targetMoment = new AbsoluteDate(2022, 1, 1, 0, 0, 0, TimeScalesFactory.getUTC());
+        targetMoment = new AbsoluteDate(2026, 2, 7, 7, 36, 21, TimeScalesFactory.getUTC());
     }
 
     @Test
@@ -58,9 +58,9 @@ class CalculationsTest {
         GeodeticPoint point = SatelliteUtility.stateToPoint(state);
 
         // values come from gPredict
-        Assertions.assertEquals(-38.9, FastMath.toDegrees(point.getLongitude()), 0.1);
-        Assertions.assertEquals(-24.7f, FastMath.toDegrees(point.getLatitude()), 0.1);
-        Assertions.assertEquals(430000, point.getAltitude(), 500);
+        Assertions.assertEquals(1.06f, FastMath.toDegrees(point.getLongitude()), 0.1);
+        Assertions.assertEquals(32.49f, FastMath.toDegrees(point.getLatitude()), 0.1);
+        Assertions.assertEquals(417000, point.getAltitude(), 500);
     }
 
     @Test
@@ -69,7 +69,7 @@ class CalculationsTest {
 
         // we need the rangeRate to calculate the doppler freq, rangeRate is again taken from gPredict
         double rangeRate = SatelliteUtility.calculateRangeRate(tracker, iss.getSatelliteNumber(), targetMoment);
-        Assertions.assertEquals(-5108, rangeRate, 20);
+        Assertions.assertEquals(-6177, rangeRate, 20);
     }
 
     @Test
@@ -84,8 +84,8 @@ class CalculationsTest {
                 145890000, targetMoment.shiftedBy(60 * 60));
 
         // the expected frequency from gpredict
-        Assertions.assertEquals(2486, dopplerBase, 25);
-        Assertions.assertEquals(2571, dopplerFreq, 25);
-        Assertions.assertEquals(-1215, dopplerTime, 25);
+        Assertions.assertEquals(3001, dopplerBase, 25);
+        Assertions.assertEquals(3117, dopplerFreq, 25);
+        Assertions.assertEquals(830, dopplerTime, 25);
     }
 }

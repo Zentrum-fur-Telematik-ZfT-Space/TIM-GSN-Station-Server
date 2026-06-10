@@ -20,23 +20,24 @@
  */
 package webserver;
 
+import java.util.List;
+
+import org.orekit.propagation.SpacecraftState;
+import org.orekit.time.AbsoluteDate;
+
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import core.Propagator;
 import core.Scheduler;
 import data.registry.RegistryDataExtractable;
 import data.session.SessionDataExtractable;
 import scheduling.SolvedTimeWindow;
-import tracking.OverpassEvent;
 import tracking.computation.SatelliteTracker;
-import utility.SatelliteUtility;
+import tracking.OverpassEvent;
 import utility.data.FrequencyData;
-
-import org.orekit.propagation.SpacecraftState;
-import org.orekit.time.AbsoluteDate;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
+import utility.SatelliteUtility;
 
 /**
  * Specifies handler routine for GET requests to http endpoint.
@@ -68,22 +69,22 @@ public class ControllerStatusSub {
 
     /**
      * Class simply holding data about the satellite and its related link while
-     * providing: 
-     * 1. private, final field for each piece of data, 
-     * 2. getter for each field,
-     * 3. public constructor with a corresponding argument for each field,
-     * 4. equals method that returns true for objects of the same class when all fields
-     *    match
-     * 5. hashCode method that returns the same value when all fields match and
-     * 6. toString method that includes the name of the class and the name of each
-     *    field and its corresponding value.
+     * providing: 1. private, final field for each piece of data, 2. getter for each
+     * field, 3. public constructor with a corresponding argument for each field, 4.
+     * equals method that returns true for objects of the same class when all fields
+     * match 5. hashCode method that returns the same value when all fields match
+     * and 6. toString method that includes the name of the class and the name of
+     * each field and its corresponding value.
      */
     private record State(SpacecraftState position, SessionDataExtractable session,
         FrequencyData info) {
     }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. It provides
+     * information about registered satellites (position, orbit, ...), their
+     * associated session (tle, transmission power, ...) as well as their link data
+     * (transmission frequency, doppler, ...) to requesting clients.
      * 
      * @return array of States
      */
@@ -103,7 +104,9 @@ public class ControllerStatusSub {
     }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. A client can
+     * learn about all known, abcoming overpass events of all known satellites for
+     * this ground station.
      * 
      * @return list of all known overpass events
      */
@@ -113,7 +116,10 @@ public class ControllerStatusSub {
     }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. A client can
+     * request all scheduled overpass windows of all known satellites , which will
+     * be tracked at this ground station. The scheduled solutions consider
+     * priorities in case of multiple overpasses at the same time.
      * 
      * @return array of all scheduled overpass windows
      */

@@ -1,5 +1,5 @@
 /*
- * @(#)GsonTests.java 1.0 2025/11/19
+ * @(#)GsonTests.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -39,8 +39,7 @@ class GsonTests {
     private String LoadFileSave(String path) {
         try {
             return Files.readString(Path.of(path), Charset.defaultCharset());
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             Assertions.fail(e.getMessage());
             return "";
         }
@@ -50,7 +49,7 @@ class GsonTests {
     @DisplayName("Test Sessions")
     void TestSessions() {
 
-        String sessions = LoadFileSave("fetcher/src/test/resources/sessions.json");
+        String sessions = LoadFileSave("src/test/resources/sessions.json");
         Gson gson = WebRequestUtility.createDefaultGson();
         SessionData[] result = gson.fromJson(sessions, SessionData[].class);
         Assertions.assertEquals(145890000, result[0].getCenterFreqUp());
@@ -63,7 +62,7 @@ class GsonTests {
     @DisplayName("Test Packets")
     void TestPackets() {
 
-        String sessions = LoadFileSave("fetcher/fetcher/src/test/resources/packages.json");
+        String sessions = LoadFileSave("src/test/resources/packages.json");
         Gson gson = WebRequestUtility.createDefaultGson();
         PacketData[] result = gson.fromJson(sessions, PacketData[].class);
         Assertions.assertEquals(5, result[0].wait);

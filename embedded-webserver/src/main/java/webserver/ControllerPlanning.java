@@ -64,7 +64,7 @@ public class ControllerPlanning {
         /**
          * Constructor of this class.
          * 
-         * @param nextEvent date and time of the of this event type
+         * @param nextEvent date and time of this event type
          * @param type      specifying type of next overpass event
          */
         public PlanningResponse(AbsoluteDate nextEvent, String type) {
@@ -73,17 +73,33 @@ public class ControllerPlanning {
         }
 
         // Getters
-        /** Gets upcoming next event */
+
+        /**
+         * Specifies the date and time of the next scheduled event. If no event could be
+         * identified within the period under review, the furthest point in the future
+         * that was taken into account is specified (end of event/scheduling horizon).
+         * 
+         * @return date and time as an instance of Orekit's AbsoluteDate
+         */
         public AbsoluteDate getNextEvent() { return nextEvent; }
 
-        /** Gets type of next event */
+        /**
+         * Characterizes the type of the event, which can be AOS - aquisition of signal
+         * (prior to overpas), LOS - loss of signal (during overpass) and EVENTHORIZON
+         * meaning none of the other two events could be found within the considered
+         * time range/horizon.
+         * 
+         * @return
+         */
         public String getType() { return type; }
     }
 
     /**
-     * Handles {@code GET} requests for the specified http endpoint.
+     * Handles {@code GET} requests for the specified http endpoint. A client is
+     * able to request information about the current or the next overpass event of a
+     * satellite.
      * 
-     * @return PlanningResponse instance containing info about upcoming events
+     * @return PlanningResponse instance containing info about the overpass event
      */
     @GetMapping("/planning") @CrossOrigin
     public PlanningResponse handle() {

@@ -1,5 +1,5 @@
 /*
- * @(#)PropagationEdgeCasesTest.java 1.0 2025/11/20
+ * @(#)PropagationEdgeCasesTest.java 1.1 2026/01/30
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -38,7 +38,7 @@ class PropagationEdgeCasesTest {
     
     @Test
     void FindAllOverpasses() {
-        SatelliteUtility.setupOrekit("ext/orekit-data");
+        SatelliteUtility.setupOrekit("../ext/orekit-data");
         TLE iss = TestUtility.CreateISSTLE();
         ObservableList<TLE> list = new ObservableList<TLE>();
         list.add(iss);
@@ -46,12 +46,12 @@ class PropagationEdgeCasesTest {
         RealTimeSatelliteTrackingModule track = new RealTimeSatelliteTrackingModule(3*60*60);
         SatelliteTracker tracker = new SatelliteTracker(list, track);
         
-        // the overpass is from 00:31:16 to 00:41:12, we want to test 
-        AbsoluteDate date = new AbsoluteDate(2025, 1, 1, 0, 35, 0, TimeScalesFactory.getUTC());
+        // the overpass is from 05:22:05 to 05:28:01, we want to test 
+        AbsoluteDate date = new AbsoluteDate(2026, 2, 14, 5, 25, 0, TimeScalesFactory.getUTC());
         track.simulateInitial(date);
         var overpass = track.collectOverpassEvents().get(0);
-        assertEquals(31, overpass.getEnterState().getDate().getComponents(TimeScalesFactory.getUTC()).getTime().getMinute());
-        assertEquals(41, overpass.getLeaveState().getDate().getComponents(TimeScalesFactory.getUTC()).getTime().getMinute());
+        assertEquals(19, overpass.getEnterState().getDate().getComponents(TimeScalesFactory.getUTC()).getTime().getMinute());
+        assertEquals(30, overpass.getLeaveState().getDate().getComponents(TimeScalesFactory.getUTC()).getTime().getMinute());
         System.out.println("From: " + overpass.getEnterState().getDate() + ", To: " + overpass.getLeaveState().getDate());
     }
 }

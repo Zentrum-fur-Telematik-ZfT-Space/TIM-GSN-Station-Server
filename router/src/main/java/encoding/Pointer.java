@@ -1,5 +1,5 @@
 /*
- * @(#)Pointer.java 1.0 2025/11/21
+ * @(#)Pointer.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -23,46 +23,49 @@ package encoding;
 import java.util.List;
 
 /**
- * Class defining a pointer for collections of chunks of data.
+ * Simple mutable pointer abstraction that tracks an integer index into a
+ * sequential data structure (e.g. byte arrays or lists).
+ * <p>
+ * This class does <strong>not</strong> perform bounds checking. Callers are
+ * responsible for ensuring that the pointer index remains within valid limits.
+ * </p>
  *
- * @version 1.0 23 Nov 2025
+ * @version 1.1 3rd Feb 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class Pointer {
 
+    /**
+     * Current index position of the pointer.
+     */
     private int index = 0;
 
-    /** Uses default, implicit constructor. */
-
     /**
-     * Increases the index the pointer is pointing at by
-     * one.
+     * Advances the pointer by one position.
      */
-    public void advance() {
-        this.index++;
-    }
+    public void advance() { this.index++; }
 
     /**
-     * Increases the index the pointer is pointing at by the provided amount.
-     * 
-     * @param amount number of times the pointer should be increased
+     * Advances the pointer by the specified number of positions.
+     *
+     * @param amount number of positions to advance the pointer
      */
     public void advance(int amount) { this.index += amount; }
 
     /**
-     * Decreases the index the pointer is pointing at by the provided amount.
-     * 
-     * @param amount number of times the pointer should be decreased
+     * Moves the pointer backwards by the specified number of positions.
+     *
+     * @param amount number of positions to move the pointer backwards
      */
     public void goBack(int amount) { this.index -= amount; }
 
     /**
-     * Returns element the pointer is currently pointing at and increases index by
-     * one.
-     * 
-     * @param target the instance pointing at
-     * @return the element of target at the index pointed at by the pointer at
-     *         function call
+     * Returns the element at the current pointer position and advances the pointer
+     * by one.
+     *
+     * @param target the byte array being accessed
+     * @return the byte at the index pointed to at the time of the call
+     * @throws ArrayIndexOutOfBoundsException if the current index is out of range
      */
     public byte consumeElement(byte[] target) {
         byte element = target[index];
@@ -71,7 +74,34 @@ public class Pointer {
     }
 
     // Getters
+
+    /**
+     * Returns the current index value of the pointer.
+     *
+     * @return the current index
+     */
     public int getIndex() { return this.index; }
+
+    /**
+     * Returns the element at the current pointer position without modifying the
+     * pointer.
+     *
+     * @param target the byte array being accessed
+     * @return the byte at the current index
+     * @throws ArrayIndexOutOfBoundsException if the current index is out of range
+     */
     public byte getElement(byte[] target) { return target[index]; }
+
+    /**
+     * Indicates whether the pointer has not yet reached the end of the list.
+     * <p>
+     * Despite its name, this method returns {@code true} while the pointer is still
+     * within bounds.
+     * </p>
+     *
+     * @param target the list being traversed
+     * @return {@code true} if {@code index < target.size()}, otherwise
+     *         {@code false}
+     */
     public boolean isDone(List<Byte> target) { return index < target.size(); }
 }

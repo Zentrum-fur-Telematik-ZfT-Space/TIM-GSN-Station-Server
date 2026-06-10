@@ -1,5 +1,5 @@
 /*
- * @(#)PropagatorFactory.java 1.0 2025/11/20
+ * @(#)PropagatorFactory.java 1.1 2026/01/13
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -35,37 +35,72 @@ import org.orekit.utils.Constants;
 import org.orekit.utils.IERSConventions;
 
 /**
- * A Utility class that handels the setup process for a tle propagator of the
- * SatelliteTracker
+ * Factory that creates Orekit propagators and common objects used when tracking
+ * satellites from a single ground station.
+ * <p>
+ * This class builds:
+ * <ul>
+ * <li>a {@link OneAxisEllipsoid} Earth model (ITRF / WGS-84),</li>
+ * <li>a {@link TopocentricFrame} representing a ground station at the given
+ * geodetic location, and</li>
+ * <li>an {@link ElevationDetector} configured with a constant minimum elevation
+ * and an optional event handler.</li>
+ * </ul>
+ * <p>
+ * Inputs are provided in human-friendly units (degrees for latitude / longitude
+ * / elevation angles; meters for altitude).
+ * </p>
  * 
  * @see Tracking.Computation.SatelliteTracker
- * @version 1.0 20 Nov 2025
+ * 
+ * @version 1.1 13th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class PropagatorFactory {
 
     /**
-     * The base detector for all propagator, which detects enter and leave events
+     * Field-of-view detector that triggers enter/exit events when a satellite
+     * crosses the configured minimum elevation for the {@link #groundStationFrame}.
+     * <p>
+     * May be {@code null} if the factory was constructed with a {@code null}
+     * {@code eventHandler} (no detection/handling requested).
+     * </p>
      */
-    public final ElevationDetector fovDetector;
+    private ElevationDetector fovDetector;
 
     /** The earth shape, saved for logging points */
-    public final OneAxisEllipsoid earth;
-    public final TopocentricFrame groundStationFrame;
+    private final OneAxisEllipsoid earth;
 
     /**
-     * Constructor function of this class. It creates a ground station point and its
-     * FOV by using the provided values.
-     * 
-     * @param latitude         latitude of the ground station
-     * @param longitude        longitude of the ground station
-     * @param altitude         altitude of the groundstation
-     * @param minimumElevation min elevation of the ground station's FOV
-     * @param eventHandler     handler to be registered with detector
+     * Topocentric frame centered at the configured ground station location. Use
+     * this as the local point of view when computing elevation/azimuth or
+     * line-of-sight geometry.
+     */
+    private final TopocentricFrame groundStationFrame;
+
+    private double minimumElevation;
+
+    /**
+     * Create a PropagatorFactory for a single ground station.
+     *
+     * @param latitude         ground station geodetic latitude in <b>degrees</b>
+     * @param longitude        ground station geodetic longitude in <b>degrees</b>
+     * @param altitude         ground station altitude above the ellipsoid in
+     *                         <b>meters</b>
+     * @param minimumElevation minimum elevation angle for the station's
+     *                         field-of-view, in <b>degrees</b>. Used to configure
+     *                         the {@link ElevationDetector}.
+     * @param eventHandler     optional {@link EventHandler} to be registered with
+     *                         the {@link ElevationDetector}. If {@code null}, no
+     *                         detector is created and {@link #fovDetector} will be
+     *                         {@code null}.
+     * @implNote The constructor converts the provided latitude/longitude/elevation
+     *           from degrees to radians where required by Orekit APIs.
      */
     public PropagatorFactory(double latitude, double longitude, double altitude,
-        double minimumElevation, EventHandler eventHandler) {
+            double minimumElevation, EventHandler eventHandler) {
 
+        this.minimumElevation = minimumElevation;
         // we need a frame for Earth, itrf is the standard frame for earth centered
         // models
         earth = createEarthModel();
@@ -76,37 +111,59 @@ public class PropagatorFactory {
          * which will be the origin of our pov.
          */
         GeodeticPoint point = new GeodeticPoint(FastMath.toRadians(latitude),
-            FastMath.toRadians(longitude), altitude);
+                FastMath.toRadians(longitude), altitude);
         groundStationFrame = new TopocentricFrame(earth, point, "Ground Station");
 
         // we provide a constant min elevation which will determine the field of view
         if (eventHandler != null)
-            fovDetector = new ElevationDetector(groundStationFrame)
-                .withConstantElevation(FastMath.toRadians(minimumElevation))
-                .withHandler(eventHandler);
+            createElevationFovDetector(eventHandler);
         else
             fovDetector = null;
     }
 
     /**
-     * Creates a model of Earth using Orekit's OneAxisEllipsoid.
-     * 
-     * @return the model of Earth
+     * Create a OneAxisEllipsoid Earth model using the ITRF frame and WGS-84
+     * constants.
+     *
+     * @return a configured {@link OneAxisEllipsoid} (ITRF frame, WGS84 equatorial
+     *         radius and flattening).
      */
     public static OneAxisEllipsoid createEarthModel() {
         Frame earthFrame = FramesFactory.getITRF(IERSConventions.IERS_2010, true);
         return new OneAxisEllipsoid(Constants.WGS84_EARTH_EQUATORIAL_RADIUS,
-            Constants.WGS84_EARTH_FLATTENING, earthFrame);
+                Constants.WGS84_EARTH_FLATTENING, earthFrame);
     }
 
     /**
-     * Creates a new TLEPropagator based on the settings of the factory.
-     * 
-     * @param tle tle of the satellite the propagator will track / be created for
-     * @return a new tlePropagator, with the correct setup, freshly prepared and
-     *         ready to rumble
+     * Create a TLE-based propagator for the supplied TLE.
+     * <p>
+     * This method chooses an appropriate Orekit {@link TLEPropagator}
+     * implementation using {@link TLEPropagator#selectExtrapolator(TLE)}.
+     * </p>
+     *
+     * @param tle the Two-Line Element set describing the satellite orbit (must not
+     *            be {@code null})
+     * @return a new {@link TLEPropagator} configured for the provided TLE
+     * @throws NullPointerException if {@code tle} is {@code null}
      */
     public TLEPropagator createPropagator(TLE tle) {
         return TLEPropagator.selectExtrapolator(tle);
     }
+
+    public ElevationDetector createElevationFovDetector(EventHandler eventHandler) {
+        this.fovDetector = new ElevationDetector(1.0, 1e-6, this.groundStationFrame)
+                .withConstantElevation(FastMath.toRadians(this.minimumElevation))
+                .withHandler(eventHandler);
+        return this.fovDetector;
+    }
+
+    public ElevationDetector getElevationFovDetector() {
+        return this.fovDetector;
+    }
+
+    public OneAxisEllipsoid getEarth() {
+        return this.earth;
+    }
+
+    public TopocentricFrame getGroundStationFrame() { return this.groundStationFrame; }
 }

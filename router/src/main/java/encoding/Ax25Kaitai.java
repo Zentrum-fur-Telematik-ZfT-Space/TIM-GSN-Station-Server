@@ -1,5 +1,5 @@
 /*
- * @(#)Ax25Kaitai.java 1.0 2025/11/21
+ * @(#)Ax25Kaitai.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -29,7 +29,7 @@ import io.kaitai.struct.KaitaiStruct;
 import io.kaitai.struct.KaitaiStream;
 
 /**
- * @version 1.0 23 Nov 2025
+ * @version 1.1 3rd Feb 2026
  * @author ZfT - Zentrum für Telematik e.V.
  *
  * :field dest_callsign: ax25_frame.ax25_header.dest_callsign_raw.callsign_ror.callsign

@@ -1,5 +1,5 @@
 /*
- * @(#)TestKISS.java 1.0 2025/11/21
+ * @(#)TestKISS.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *

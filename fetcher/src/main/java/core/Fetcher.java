@@ -1,5 +1,5 @@
 /*
- * @(#)Fetcher.java 1.0 2025/11/19
+ * @(#)Fetcher.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -25,47 +25,93 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import data.registry.MissionDataExtractable;
-import data.registry.RegistryDataExtractable;
 import data.registry.Registry;
+import data.registry.RegistryDataExtractable;
 import data.session.ReadOnlySessionList;
 import data.session.SessionDataExtractable;
+import data.session.SessionTestMode;
 import utility.config.Config;
 import utility.config.Config.ConfigFetcher.FetchRates;
 import utility.debug.DebugLogger;
 
 /**
- * Fetcher class which periodically fetches announcer & registry info.
+ * The {@code Fetcher} is responsible for periodically fetching data from a
+ * registry and its associated announcers.
+ * <p>
+ * It manages refresh intervals, handles background fetching via a dedicated
+ * thread, and keeps the local {@link Registry} instance up to date. The fetcher
+ * operates in a continuous loop, alternating between registry updates and
+ * announcer updates based on configurable refresh rates.
+ * <p>
+ * The fetcher supports two operational modes:
+ * <ul>
+ * <li>Normal mode: Fetches live session data from announcers</li>
+ * <li>Test mode: Loads test session data via {@link SessionTestMode}</li>
+ * </ul>
  *
- * @version 1.0 19 Nov 2025
+ * @version 1.1 14th Jan 2026
  * @author ZfT - Zentrum für Telematik e.V.
  */
 public class Fetcher {
 
+    /**
+     * The registry used to fetch missions, announcers, and sessions.
+     * <p>
+     * This registry instance is kept synchronized with the remote server through
+     * periodic refresh operations.
+     */
     private final Registry registry;
+
+    /**
+     * Indicates whether the fetcher is running in test mode.
+     * <p>
+     * Test mode alters announcer fetching behavior to load {@link SessionTestMode}
+     * instead of live data from announcers.
+     */
     private boolean inTestMode;
+
+    /**
+     * Defines the refresh rates for registry and announcer fetching.
+     * <p>
+     * These rates determine how frequently the fetcher polls the registry server
+     * and its associated announcers for updates.
+     */
     private FetchRates rates;
 
     /**
-     * Constructs a new RegistryFetcher that takes care of loading the latest
-     * sessions
-     * 
-     * @param serverRoot the url where we get the registry from
+     * Constructs a new {@code Fetcher} using configuration defaults.
+     * <p>
+     * Fetch rates and test mode are read from {@link Config}. This constructor is a
+     * convenience method that delegates to the full constructor with configuration
+     * values extracted from the global configuration.
+     *
+     * @param serverRoot the base URL of the registry server (must not be
+     *                   {@code null})
+     * @throws ConnectException     if the registry cannot be reached or the server
+     *                              URL is invalid
+     * @throws NullPointerException if {@code serverRoot} is {@code null}
      */
     public Fetcher(String serverRoot) throws ConnectException {
-        this(serverRoot, Config.get().getFetcher().getRates(), Config.get().getGsnSystem().getTestMode());
+        this(serverRoot, Config.get().getFetcher().getRates(),
+            Config.get().getGsnSystem().getTestMode());
     }
 
     /**
-     * Constructs a new RegistryFetcher that takes care of loading the latest
-     * sessions
-     * 
-     * @param serverRoot                the url where we get the registry from
-     * @param announcerRefreshFrequency how often we will send requests to every
-     *                                  announcer to look for new sessions and
-     *                                  packages *
-     * @param registryRefreshFrequency  how often we will send requests to the
-     *                                  registry to look for new missions and
-     *                                  announcers
+     * Constructs a new {@code Fetcher} with explicit configuration.
+     * <p>
+     * This constructor allows fine-grained control over the fetcher's behavior by
+     * specifying custom refresh rates and test mode settings.
+     *
+     * @param serverRoot the base URL of the registry server (must not be
+     *                   {@code null})
+     * @param rates      the refresh rates for registry and announcer polling (must
+     *                   not be {@code null})
+     * @param inTestMode {@code true} if announcers should be fetched in test mode,
+     *                   {@code false} for normal operation
+     * @throws ConnectException     if the registry cannot be reached or the server
+     *                              URL is invalid
+     * @throws NullPointerException if {@code serverRoot} or {@code rates} is
+     *                              {@code null}
      */
     public Fetcher(String serverRoot, FetchRates rates, boolean inTestMode)
         throws ConnectException {
@@ -74,12 +120,28 @@ public class Fetcher {
         this.inTestMode = inTestMode;
     }
 
+    /**
+     * Returns the underlying registry instance.
+     * <p>
+     * This provides read-only access to the registry data including missions,
+     * announcers, and sessions that have been fetched from the server.
+     *
+     * @return the registry as a {@link RegistryDataExtractable}, never {@code null}
+     */
     public RegistryDataExtractable getRegistry() { return registry; }
 
     /**
-     * Fetches by continually requesting new data from the responsible webservers
-     * 
-     * @implNote this will start a new thread, that will take care of this task
+     * Starts the fetch loop in a new background thread.
+     * <p>
+     * The returned thread is already started and will continuously fetch data from
+     * the registry and announcers until interrupted. The thread is configured to
+     * catch {@link InterruptedException} and log errors appropriately.
+     *
+     * @implNote This method creates and starts a new {@link Thread} that
+     *           continuously calls {@link #fetch()}. The thread does not have a
+     *           specific name and runs with default priority.
+     * @return the started fetch thread, never {@code null}
+     * @see #fetch()
      */
     public Thread getStartedFetchThread() {
         Thread thread = new Thread(() -> {
@@ -97,9 +159,32 @@ public class Fetcher {
     }
 
     /**
-     * Fetches by continually requesting new data from the responsible webservers
-     * 
-     * @implNote will block the thread from execution and will loop infinite
+     * Continuously fetches data from the registry and announcers.
+     * <p>
+     * This method blocks indefinitely and alternates between registry and announcer
+     * refreshes based on configured fetch rates. It maintains separate timers for
+     * registry and announcer updates, sleeping until the next scheduled event.
+     * <p>
+     * The fetch cycle operates as follows:
+     * <ol>
+     * <li>Determine which fetch event occurs next (registry or announcer)</li>
+     * <li>Sleep until that event time</li>
+     * <li>Perform the appropriate fetch operation</li>
+     * <li>Log the results and update timing counters</li>
+     * <li>Repeat indefinitely</li>
+     * </ol>
+     * <p>
+     * Registry fetches reload mission and announcer metadata. Announcer fetches
+     * reload session data from all known announcers and log detailed information
+     * about available sessions and their priorities.
+     *
+     * @implNote This method runs an infinite loop and should therefore be executed
+     *           in a dedicated thread. Use {@link #getStartedFetchThread()} for
+     *           automatic thread management.
+     * @throws InterruptedException if the thread is interrupted while sleeping.
+     *                              Callers should handle this to allow graceful
+     *                              shutdown.
+     * @see #getStartedFetchThread()
      */
     public void fetch() throws InterruptedException {
 

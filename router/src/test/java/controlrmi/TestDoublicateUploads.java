@@ -1,5 +1,5 @@
 /*
- * @(#)TestDoublicateUploads.java 1.0 2025/11/21
+ * @(#)TestDoublicateUploads.java 1.1 2026/02/03
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -22,7 +22,7 @@ package controlrmi;
 
 import java.util.Base64;
 import java.util.LinkedList;
-import java.util.List;
+import java.util.Queue;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +37,7 @@ import data.eventinterfaces.OverwritableList;
 import data.packet.PacketDataExtractable;
 import data.session.SessionDataExtractable;
 import data.session.SessionData;
+import encoding.ax25.AX25AddressField;
 import encoding.ax25.AX25Simplified;
 import encoding.reusable.StringPayload;
 
@@ -46,8 +47,8 @@ class TestDoublicateUploads {
     
     @Test
     void TestDoubles() {
-        List<byte[]> uplinkQueue = new LinkedList<byte[]>();
-        List<byte[]> downlinkQueue = new LinkedList<byte[]>();
+        Queue<byte[]> uplinkQueue = new LinkedList<byte[]>();
+        Queue<byte[]> downlinkQueue = new LinkedList<byte[]>();
         SessionUplink uplink = new SessionUplink(uplinkQueue, downlinkQueue);
 
         ImposterSession session = new ImposterSession("Spam Bro");
@@ -100,7 +101,7 @@ class TestDoublicateUploads {
         }
 
         private String EncodeToBase64AX25(String content) {
-            AX25Simplified ax25 = new AX25Simplified(new StringPayload(content));
+            AX25Simplified ax25 = new AX25Simplified(new AX25AddressField(), new AX25AddressField(), new StringPayload(content));
             return Base64.getEncoder().encodeToString(ax25.encode());
 
         }

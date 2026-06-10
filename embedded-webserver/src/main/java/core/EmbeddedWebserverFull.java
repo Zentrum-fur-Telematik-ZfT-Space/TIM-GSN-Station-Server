@@ -42,7 +42,7 @@ import data.registry.RegistryDataExtractable;
  */
 public class EmbeddedWebserverFull {
 
-    public final SpringApplication app;
+    private final SpringApplication app;
 
     /**
      * Constructor of this class.

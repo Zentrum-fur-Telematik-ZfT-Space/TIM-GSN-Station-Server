@@ -1,5 +1,5 @@
 /*
- * @(#)HostingTest.java 1.0 2025/11/19
+ * @(#)HostingTest.java 1.1 2026/01/14
  * 
  * Copyright (C) 2025 Zentrum für Telematik e.V.
  *
@@ -22,6 +22,7 @@ package debughosting;
 
 import java.io.IOException;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,17 +47,22 @@ class HostingTest {
     }
 
     @BeforeEach
-    void Clear() {
+    void clear() {
         builder.clear();
         registry.reloadRegistry();
         registry.reloadAnnouncers(false);
+    }
+
+    @AfterAll
+    static void clearAtEnd() {
+        builder.shutdownServer();
     }
 
     @Test
     @DisplayName("Test Packets")
     void TestPackets() {
         SessionBuilder session = builder.addMission("Test")
-            .addAnnouncer("Anouncer")
+                .addAnnouncer("Anouncer")
                 .addSession("Test", 0, 1);
 
         registry.reloadRegistry();
@@ -78,7 +84,7 @@ class HostingTest {
     @DisplayName("Packets get removed properly")
     void TestPacketCleanUp() {
         AnnouncerBuilder announcer = builder.addMission("Test")
-            .addAnnouncer("Anouncer");
+                .addAnnouncer("Anouncer");
 
         registry.reloadRegistry();
         registry.reloadAnnouncers(false);
